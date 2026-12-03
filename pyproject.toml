@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling >= 1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gdg_qa"
+version = "0.0.1"
+authors = [
+  { name="Aria Radick", email="aria.radick@noaa.gov" },
+]
+description = "GFDL Data Science Group QA Package for Automated QA checks and reports."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "polars",
+    "validators"
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+license = "GPL-3.0-or-later"
+license-files = ["LICEN[CS]E*"]
+
+[project.urls]
+Homepage = "https://github.com/ariaradick/gdg-qa"
+Issues = "https://github.com/ariaradick/gdg-catalogs/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gdg_qa"]

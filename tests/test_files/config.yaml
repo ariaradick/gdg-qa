@@ -1,0 +1,20 @@
+catalog:
+  catalog_file: catalog.json
+  filter_by:
+    experiment_id: SPEAR_c192_o1_Hist_AllForc_IC1921_K50
+    variable_id: precip
+
+tests:
+  - test: check_metadata
+    options: example_metadata_config.yaml
+    output_file: check_metadata_results.yaml
+  - test: check_cmor
+    options:
+      cmorized_stats: cmor_stats.csv
+      original_stats: orig_stats.csv
+    output_file: check_cmor_results.yaml
+
+outputs:
+  output_folder: example_outputs/
+  combine: simple
+  combined_file: test_results.yaml

@@ -1,0 +1,10 @@
+output_file: missing_files_report.yaml
+
+catalog:
+  catalog_file: catalog.json
+  groupby_attrs: ["experiment_id", "realm", "frequency", "variable_id"]
+
+expected_entries:
+  member_id: 30
+  time_range:
+    match_by: ["experiment_id", "frequency", "realm"]

@@ -1,7 +1,7 @@
 output_file: missing_files_report.yaml
 
 catalog:
-  catalog_file: catalog.json
+  catalog_path: catalog.csv
   groupby_attrs: ["experiment_id", "realm", "frequency", "variable_id"]
 
 expected_entries:

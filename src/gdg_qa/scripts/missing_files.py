@@ -35,6 +35,7 @@ def _load_config(config_file):
     config_dict = {
         "catalog": yaml_conf.get("catalog", None),
         "output_file": yaml_conf.get("output_file", None),
+        "results_csv": yaml_conf.get("results_csv", None),
         "expected_entries": yaml_conf.get("expected_entries", None)
     }
     return config_dict
@@ -42,6 +43,7 @@ def _load_config(config_file):
 def _load_inputs(input_parser: argparse.ArgumentParser):
     args = input_parser.parse_args()
 
+    confFile = Path(args.config).resolve()
     input_dict = _load_config(args.config)
 
     if input_dict["expected_entries"] is None:
@@ -54,9 +56,17 @@ def _load_inputs(input_parser: argparse.ArgumentParser):
         raise ValueError("Catalog not specified.")
 
     if args.output_file:
-        input_dict["output_file"] = str((thisDir / args.output_file).resolve())
+        outFile = Path(args.output_file).resolve()
+    elif input_dict['output_file'] is not None:
+        outFile = (confFile / input_dict['output_file']).resolve()
     else:
-        input_dict["output_file"] = "missing_files_results.yaml"
+        outFile = Path("missing_files_report.yaml").resolve()
+    input_dict['output_file'] = str(outFile)
+
+    if input_dict["results_csv"] is not None:
+        input_dict["results_csv"] =  str(
+            (confFile / input_dict["results_csv"]).resolve()
+        )
 
     return input_dict
 
@@ -88,30 +98,27 @@ def missing_files(
                 exp_vals_pergroup[g] = entries
             expected_vals[k] = exp_vals_pergroup
 
-    for g,subdf in cat.group_by():
-        grp = cat.name_group(g)
-        res = {
-            'group' : grp,
-            'missing' : {}
-        }
-        thisPass = True
-        for k,v in expected_vals.items():
-            if type(v) == dict:
-                check_group = tuple(grp[key] for key in v["match_by"])
-                entries_exp = v[check_group]
+    for colname, vals in expected_vals.items():
+        addGroupBy = list(expected_vals.keys())
+        addGroupBy.remove(colname)
+        thisGroupBy = cat.groupby_attrs + addGroupBy
+        for g,subdf in cat.group_by(thisGroupBy):
+            grp = {k:v for k,v in zip(thisGroupBy, g)}
+
+            if type(vals) == dict:
+                grpKey = tuple(grp[col] for col in vals["match_by"])
+                entries_exp = vals[grpKey]
             else:
-                entries_exp = v
-            entries_act = subdf.get_column(k).unique().sort()
+                entries_exp = vals
+            entries_act = subdf.get_column(colname).unique().sort()
             matches = entries_exp.equals(entries_act)
             if not matches:
-                thisPass = False
                 passed = False
                 missing_files = [x for x in entries_exp if x not in entries_act]
-                res['missing'] = {
-                    k : missing_files
-                }
-        if not thisPass:
-            results.append(res)
+                for missing in missing_files:
+                    missing_entry = grp.copy()
+                    missing_entry[colname] = missing
+                    results.append(missing_entry)
 
     report = {
         'test' : 'missing_files',
@@ -129,7 +136,14 @@ def main(input_parser: argparse.ArgumentParser):
         input_dict["catalog"],
         input_dict["expected_entries"]
     )
-    with open(input_dict["output_file"], 'w') as f:
+    outFile = Path(input_dict["output_file"])
+    output_csv = str(outFile.parent / (outFile.stem + '.csv'))
+
+    if input_dict['results_csv'] is not None:
+        pl.DataFrame(results['results']).unique().write_csv(input_dict['results_csv'])
+        results['results'] = input_dict['results_csv']
+
+    with open(outFile, 'w') as f:
         yaml.dump(results, f, default_flow_style=False, sort_keys=False)
 
 if __name__=='__main__':

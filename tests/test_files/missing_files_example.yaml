@@ -1,4 +1,5 @@
 output_file: missing_files_report.yaml
+results_csv: missing_files_report.csv
 
 catalog:
   catalog_path: catalog.csv
